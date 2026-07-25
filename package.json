@@ -1,7 +1,7 @@
 {
   "name": "lucifer-ui",
-  "version": "0.1.0",
-  "description": "Terminal UI design library for Node.js — atomic components, multi-theme support, and an interactive styleguide inspired by lucifer-msdos",
+  "version": "0.2.0",
+  "description": "Terminal UI design library for Node.js \u2014 atomic components, multi-theme support, and an interactive styleguide inspired by lucifer-msdos",
   "license": "Apache-2.0",
   "author": "Alexandre Magno <alexanmtz@gmail.com>",
   "homepage": "https://github.com/alexanmtz/lucifer-ui#readme",
@@ -70,7 +70,8 @@
     "bin",
     "docs",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "examples"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -81,7 +82,13 @@
     "lint": "tsc -p tsconfig.json --noEmit",
     "styleguide": "node --import tsx bin/lucifer.js styleguide",
     "prepublishOnly": "npm run build && npm run test:coverage",
-    "clean": "rm -rf dist coverage"
+    "clean": "rm -rf dist coverage",
+    "examples": "node examples/run-all.mjs",
+    "example:chat": "node examples/chat.mjs",
+    "example:lucifer": "node examples/lucifer-msdos/index.mjs",
+    "example:ink": "npm run build && node --import tsx examples/ink-app/app.tsx",
+    "docs:serve": "cd site && bundle exec jekyll serve",
+    "docs:build": "cd site && bundle exec jekyll build"
   },
   "engines": {
     "node": ">=18"

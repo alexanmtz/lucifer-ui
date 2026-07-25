@@ -1,19 +1,14 @@
 import readline from 'node:readline';
 import {
   buildStories,
-  CATEGORY_LABELS,
   CATEGORY_ORDER,
   type Story,
+  type StoryAction,
   type StoryCategory,
 } from './styleguide-data.js';
-import { themeManager, setTheme, listThemes } from '../core/theme-manager.js';
+import { renderFrame, storiesInCategory } from './styleguide-frame.js';
+import { themeManager, setTheme } from '../core/theme-manager.js';
 import { FocusManager, createFocusable } from '../core/focus.js';
-import { style } from '../core/colorize.js';
-import { HeaderFooterLayout } from '../templates/header-footer.js';
-import { Menu } from '../molecules/menu.js';
-import { Text } from '../atoms/text.js';
-import { Breadcrumb } from '../molecules/breadcrumb.js';
-import type { Theme } from '../core/types.js';
 
 export interface StyleguideOptions {
   /** Initial theme id */
@@ -33,10 +28,12 @@ interface StyleguideState {
   category: StoryCategory;
   storyIndex: number;
   stories: Story[];
-}
-
-function storiesInCategory(all: Story[], cat: StoryCategory): Story[] {
-  return all.filter((s) => s.category === cat);
+  interactMode: boolean;
+  /** Per-story local state */
+  storyStates: Map<string, Record<string, unknown>>;
+  actions: StoryAction[];
+  showCode: boolean;
+  showActions: boolean;
 }
 
 function clearScreen(out: NodeJS.WritableStream): void {
@@ -51,81 +48,28 @@ function showCursor(out: NodeJS.WritableStream): void {
   out.write('\x1b[?25h');
 }
 
-function renderFrame(state: StyleguideState, theme: Theme, width: number): string {
+function currentStory(state: StyleguideState): Story | undefined {
   const catStories = storiesInCategory(state.stories, state.category);
-  const story = catStories[state.storyIndex] ?? catStories[0];
-  const themes = listThemes();
+  return catStories[state.storyIndex] ?? catStories[0];
+}
 
-  const nav = Menu({
-    title: 'Components',
-    items: catStories.map((s) => ({
-      id: s.id,
-      label: s.name,
-    })),
-    selectedId: story?.id,
-    theme,
-    width: 24,
-  });
+function ensureStoryState(state: StyleguideState, story: Story): Record<string, unknown> {
+  if (!state.storyStates.has(story.id)) {
+    state.storyStates.set(story.id, { ...(story.initialState ?? {}) });
+  }
+  return state.storyStates.get(story.id)!;
+}
 
-  const catTabs = CATEGORY_ORDER.map((c) => {
-    const label = ` ${CATEGORY_LABELS[c]} `;
-    if (c === state.category) {
-      return style(label, {
-        color: theme.colors.primaryText,
-        background: theme.colors.primary,
-        bold: true,
-      });
-    }
-    return style(label, { color: theme.colors.textMuted });
-  }).join(style(' ', { color: theme.colors.border }));
-
-  const crumb = Breadcrumb({
-    items: [
-      { id: 'sg', label: 'Styleguide' },
-      { id: 'cat', label: CATEGORY_LABELS[state.category] },
-      { id: 'story', label: story?.name ?? '—' },
-    ],
-    theme,
-  }).output;
-
-  const themeBar = style(
-    `Theme: ${theme.meta.name} (${theme.meta.mode})  [${themes.map((t) => t.meta.id).join(' · ')}]`,
-    { color: theme.colors.textMuted, dim: true },
-  );
-
-  const desc = story
-    ? Text({ children: story.description, theme, variant: 'muted' }).output
-    : '';
-
-  const preview = story ? story.render(theme) : 'No story selected';
-
-  const body = [
-    catTabs,
-    crumb,
-    themeBar,
-    '',
-    nav.output,
-    '',
-    style('─'.repeat(Math.min(width, 72)), { color: theme.colors.border }),
-    desc,
-    '',
-    preview,
-  ].join('\n');
-
-  return HeaderFooterLayout({
-    headerLeft: '◆ lucifer-ui',
-    header: 'STYLEGUIDE',
-    headerRight: `v0.1.0`,
-    footer:
-      '↑↓ stories  ←→ categories  t/T theme  Tab focus  Enter open  q quit',
-    children: body,
-    width: Math.min(width, 80),
-    theme,
-  }).output;
+function pushAction(state: StyleguideState, name: string, args?: Record<string, unknown>): void {
+  state.actions.push({ name, args });
+  if (state.actions.length > 20) {
+    state.actions.splice(0, state.actions.length - 20);
+  }
 }
 
 /**
  * Interactive storybook-style component explorer for the terminal.
+ * Chrome is built entirely from lucifer-ui components.
  */
 export async function runStyleguide(options: StyleguideOptions = {}): Promise<void> {
   const input = options.input ?? process.stdin;
@@ -144,17 +88,41 @@ export async function runStyleguide(options: StyleguideOptions = {}): Promise<vo
       output.write(`Unknown story: ${options.storyId}\n`);
       return;
     }
-    output.write(story.render(themeManager.theme) + '\n');
+    const storyState = { ...(story.initialState ?? {}) };
+    const frame = renderFrame({
+      category: story.category,
+      storyIndex: 0,
+      stories: [story],
+      theme: themeManager.theme,
+      width: 80,
+      interactMode: false,
+      storyState,
+      actions: [],
+      showCode: true,
+      showActions: true,
+    });
+    output.write(frame + '\n');
     return;
   }
 
   if (!interactive) {
-    // Dump overview of all stories
     for (const cat of CATEGORY_ORDER) {
-      output.write(`\n## ${CATEGORY_LABELS[cat]}\n`);
+      output.write(`\n## ${cat.charAt(0).toUpperCase()}${cat.slice(1)}\n`);
       for (const s of storiesInCategory(stories, cat)) {
         output.write(`\n### ${s.name}\n`);
-        output.write(s.render(themeManager.theme) + '\n');
+        const storyState = { ...(s.initialState ?? {}) };
+        output.write(
+          s.render({
+            theme: themeManager.theme,
+            state: storyState,
+            setState: (p) => Object.assign(storyState, p),
+            action: () => {},
+            actions: [],
+          }) + '\n',
+        );
+        if (s.code) {
+          output.write(`\n\`\`\`\n${s.code}\n\`\`\`\n`);
+        }
       }
     }
     return;
@@ -164,15 +132,21 @@ export async function runStyleguide(options: StyleguideOptions = {}): Promise<vo
     category: 'atoms',
     storyIndex: 0,
     stories,
+    interactMode: false,
+    storyStates: new Map(),
+    actions: [],
+    showCode: true,
+    showActions: true,
   };
 
   const focus = new FocusManager();
   for (const cat of CATEGORY_ORDER) {
     focus.register(
-      createFocusable(`cat-${cat}`, 'tab', CATEGORY_LABELS[cat], {
+      createFocusable(`cat-${cat}`, 'tab', cat, {
         activate: () => {
           state.category = cat;
           state.storyIndex = 0;
+          state.interactMode = false;
         },
       }),
     );
@@ -186,8 +160,23 @@ export async function runStyleguide(options: StyleguideOptions = {}): Promise<vo
   const width = (output as NodeJS.WriteStream).columns ?? 80;
 
   const paint = (): void => {
+    const story = currentStory(state);
+    const storyState = story ? ensureStoryState(state, story) : {};
     clearScreen(output);
-    output.write(renderFrame(state, themeManager.theme, width));
+    output.write(
+      renderFrame({
+        category: state.category,
+        storyIndex: state.storyIndex,
+        stories: state.stories,
+        theme: themeManager.theme,
+        width,
+        interactMode: state.interactMode,
+        storyState,
+        actions: state.actions,
+        showCode: state.showCode,
+        showActions: state.showActions,
+      }),
+    );
   };
 
   hideCursor(output);
@@ -212,9 +201,75 @@ export async function runStyleguide(options: StyleguideOptions = {}): Promise<vo
         resolve();
         return;
       }
-      if (key.name === 'q' || key.name === 'escape') {
+
+      // Quit only when not interacting (Esc exits interact first)
+      if (key.name === 'q' && !state.interactMode) {
         cleanup();
         resolve();
+        return;
+      }
+
+      if (state.interactMode) {
+        if (key.name === 'escape') {
+          state.interactMode = false;
+          paint();
+          return;
+        }
+        const story = currentStory(state);
+        if (story?.onKey) {
+          const storyState = ensureStoryState(state, story);
+          story.onKey(
+            {
+              name: key.name,
+              sequence: str ?? '',
+              ctrl: key.ctrl,
+              shift: key.shift,
+            },
+            {
+              theme: themeManager.theme,
+              state: storyState,
+              setState: (patch) => {
+                Object.assign(storyState, patch);
+              },
+              action: (name, args) => pushAction(state, name, args),
+              actions: state.actions,
+            },
+          );
+          paint();
+        }
+        frames++;
+        if (options.maxFrames !== undefined && frames >= options.maxFrames) {
+          cleanup();
+          resolve();
+        }
+        return;
+      }
+
+      if (key.name === 'escape' || (key.name === 'q' && state.interactMode)) {
+        cleanup();
+        resolve();
+        return;
+      }
+
+      if (key.name === 'i' || (key.name === 'return' && currentStory(state)?.interactive)) {
+        const story = currentStory(state);
+        if (story?.interactive) {
+          state.interactMode = true;
+          ensureStoryState(state, story);
+          pushAction(state, 'interact', { story: story.id });
+          paint();
+          return;
+        }
+      }
+
+      if (key.name === 'c' && !key.ctrl) {
+        state.showCode = !state.showCode;
+        paint();
+        return;
+      }
+      if (key.name === 'a' && !key.ctrl) {
+        state.showActions = !state.showActions;
+        paint();
         return;
       }
 
@@ -227,6 +282,7 @@ export async function runStyleguide(options: StyleguideOptions = {}): Promise<vo
         const idx = CATEGORY_ORDER.indexOf(state.category);
         state.category = CATEGORY_ORDER[(idx - 1 + CATEGORY_ORDER.length) % CATEGORY_ORDER.length]!;
         state.storyIndex = 0;
+        state.interactMode = false;
         paint();
         return;
       }
@@ -234,6 +290,7 @@ export async function runStyleguide(options: StyleguideOptions = {}): Promise<vo
         const idx = CATEGORY_ORDER.indexOf(state.category);
         state.category = CATEGORY_ORDER[(idx + 1) % CATEGORY_ORDER.length]!;
         state.storyIndex = 0;
+        state.interactMode = false;
         paint();
         return;
       }
@@ -241,21 +298,23 @@ export async function runStyleguide(options: StyleguideOptions = {}): Promise<vo
       const catStories = storiesInCategory(state.stories, state.category);
       if (key.name === 'up') {
         state.storyIndex = (state.storyIndex - 1 + catStories.length) % catStories.length;
+        state.interactMode = false;
         paint();
         return;
       }
       if (key.name === 'down') {
         state.storyIndex = (state.storyIndex + 1) % catStories.length;
+        state.interactMode = false;
         paint();
         return;
       }
 
-      // Digit shortcuts for categories
       if (str >= '1' && str <= '5') {
         const i = parseInt(str, 10) - 1;
         if (CATEGORY_ORDER[i]) {
           state.category = CATEGORY_ORDER[i]!;
           state.storyIndex = 0;
+          state.interactMode = false;
           paint();
           return;
         }

@@ -7,3 +7,9 @@ coverage/
 .idea/
 .vscode/
 *.tgz
+
+# Jekyll
+site/_site
+site/.jekyll-cache
+site/vendor
+

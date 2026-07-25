@@ -1,11 +1,12 @@
 # lucifer-ui
 
-**Terminal UI design library for Node.js** — atomic components, ten celestial themes, keyboard accessibility, and an interactive storybook-style styleguide.
+**Terminal UI design library for Node.js** — atomic components, ten celestial themes, keyboard accessibility, interactive storybook-style styleguide, and real-world examples.
 
 Inspired by [lucifer-msdos](https://github.com/alexanmtz/lucifer-msdos): the classic MS-DOS void, crimson accents, and that unmistakable teal answer box (`#00aaab`).
 
 [![npm](https://img.shields.io/npm/v/lucifer-ui.svg)](https://www.npmjs.com/package/lucifer-ui)
 [![license](https://img.shields.io/npm/l/lucifer-ui.svg)](./LICENSE)
+[![docs](https://img.shields.io/badge/docs-GitHub%20Pages-00aaab)](https://alexanmtz.github.io/lucifer-ui/)
 
 ```bash
 npm i lucifer-ui
@@ -18,12 +19,13 @@ npx lucifer styleguide
 
 - **Atomic design** — atoms → molecules → templates → pages
 - **10 themes** — `lucifer` (dark default), `god` (light), plus archangels
+- **Interactive styleguide** — code snippets, Storybook-style **actions**, live form/button demos
+- **Loading family** — Spinner, Progress (incl. indeterminate), Loader, InlineLoader, Skeleton
 - **Runtime theme switching** — cycle or set by id; subscribe to changes
 - **Framework-agnostic** — pure functions returning ANSI strings
 - **Integrations** — raw stdout, [Ink](https://github.com/vadimdemedes/ink), [blessed](https://github.com/chjj/blessed)
-- **Accessibility** — focus manager, Tab navigation, roles, OSC-8 links
-- **Styleguide CLI** — `lucifer styleguide` storybook for the terminal
-- **TypeScript-first** — full types, dual-ready ESM package
+- **Docs site** — Jekyll under `site/`, deployed via GitHub Pages Actions
+- **Examples** — 11 runnable demos including Lucifer MS-DOS and Ink
 - **Tested** — Vitest with ≥80% coverage thresholds
 
 ---
@@ -63,29 +65,30 @@ renderToStdout(
 
 ## Styleguide
 
-Interactive component explorer (storybook for terminals):
+Interactive component explorer (storybook for terminals). Layout chrome uses **only lucifer-ui components** (`HeaderFooterLayout`, `Menu`, `CodeBlock`, `LogView`, …).
 
 ```bash
-# after install
 npx lucifer styleguide
-
-# from this repo
 npm run styleguide
 
-# options
 lucifer styleguide --theme god
 lucifer styleguide --story atom-button
-lucifer styleguide --dump          # non-interactive dump
-lucifer themes                    # list themes
+lucifer styleguide --dump
+lucifer themes
 ```
 
 | Key | Action |
 |-----|--------|
 | `↑` `↓` | Previous / next story |
 | `←` `→` | Previous / next category |
+| `i` / `Enter` | **Interact** mode (type, toggle, open modal) |
+| `Esc` | Exit interact mode |
+| `c` / `a` | Toggle code / actions panels |
 | `t` / `T` | Next / previous theme |
 | `1`–`5` | Jump to category |
 | `q` | Quit |
+
+Interactive stories log **actions** (like Storybook Actions) — e.g. Button opens a real `Modal`, confirm logs `confirm { choice: "yes" }`.
 
 Categories: **Atoms · Molecules · Templates · Pages · Themes**
 
@@ -120,19 +123,65 @@ onThemeChange((t) => console.log(t.meta.name));
 
 ### Atoms
 
-`Text` · `Box` · `Button` · `Input` · `Badge` · `Divider` · `Link` · `Icon` · `Spinner` · `Progress`
+`Text` · `Box` · `Button` · `Input` · `Badge` · `Divider` · `Link` · `Icon` · `Spinner` · `Progress` · `Checkbox` · `Radio` · `Skeleton` · `StatusDot` · `CodeBlock` · `Loader`
 
 ### Molecules
 
-`Card` · `FormField` · `Menu` · `Alert` · `Tabs` · `List` · `Breadcrumb`
+`Card` · `FormField` · `Menu` · `Alert` · `Tabs` · `List` · `Breadcrumb` · `InlineLoader` · `Table` · `StatusBar` · `Toast` · `Select` · `LogView` · `Stepper`
 
 ### Templates
 
-`SidebarLayout` · `HeaderFooterLayout` · `Modal` · `TwoColumn`
+`SidebarLayout` · `HeaderFooterLayout` · `Modal` · `TwoColumn` · `WizardLayout`
 
 ### Pages
 
 `WelcomePage` · styleguide runner (`runStyleguide`)
+
+---
+
+## Examples
+
+```bash
+npm run build
+npm run examples                 # smoke all demos
+node examples/chat.mjs
+node examples/financial-report.mjs
+node examples/lucifer-msdos/index.mjs
+node examples/ink-app/demo.mjs   # Ink adapter helpers (no peers)
+# full Ink app (install peers first):
+#   cd examples/ink-app && npm i && npx tsx app.tsx
+```
+
+| Example | Description |
+|---------|-------------|
+| `basic` | Hello composition |
+| `chat` | Terminal chat |
+| `financial-report` | Financial / site report CLI |
+| `help-docs` | Help documentation browser |
+| `lucifer-msdos` | MS-DOS Lucifer (algorithm lives **only** in this example) |
+| `dashboard` | Metrics, loaders, table |
+| `login` | Form + modal confirm |
+| `deploy` | Pipeline progress |
+| `file-browser` | Directory list |
+| `wizard` | Multi-step flow |
+| `ink-app` | Ink + React integration |
+
+See [examples/README.md](./examples/README.md).
+
+---
+
+## Documentation site (Jekyll + GitHub Pages)
+
+Source: [`site/`](./site/). Local:
+
+```bash
+cd site && bundle install && bundle exec jekyll serve
+# or: npm run docs:serve
+```
+
+**GitHub Pages:** workflow [`.github/workflows/docs.yml`](./.github/workflows/docs.yml) builds and deploys on push to `main` (paths under `site/`). Enable **Settings → Pages → Source: GitHub Actions**. Public URL: `https://alexanmtz.github.io/lucifer-ui/`.
+
+Markdown guides also ship in [`docs/`](./docs/) (integration, extending, accessibility).
 
 ---
 
@@ -146,16 +195,6 @@ import { SidebarLayout } from 'lucifer-ui/templates';
 import { themeToInkStyles } from 'lucifer-ui/adapters/ink';
 import { themeToBlessedStyle } from 'lucifer-ui/adapters/blessed';
 ```
-
----
-
-## Documentation
-
-| Guide | Description |
-|-------|-------------|
-| [Integration](./docs/integration.md) | Raw Node, Ink, blessed |
-| [Extending](./docs/extending.md) | Custom themes & components |
-| [Accessibility](./docs/accessibility.md) | Focus, Tab, links, roles |
 
 ---
 
@@ -183,6 +222,7 @@ npm run build
 npm test
 npm run test:coverage   # enforces 80% thresholds
 npm run styleguide
+npm run examples
 ```
 
 ### Publish to npm
@@ -201,16 +241,19 @@ npm publish --access public
 
 ```
 src/
-  atoms/        # primitives
-  molecules/    # compositions
-  templates/    # layouts
-  pages/        # full screens + styleguide
+  atoms/        # primitives (+ loader family)
+  molecules/    # compositions (+ table, toast, …)
+  templates/    # layouts (+ wizard)
+  pages/        # welcome + interactive styleguide
   themes/       # 10 color themes
   core/         # focus, render, theme manager
   adapters/     # raw, ink, blessed
   cli/          # lucifer binary
-docs/           # integration, extending, a11y
+examples/       # 11 runnable demos
+site/           # Jekyll docs (GitHub Pages)
+docs/           # markdown guides
 tests/          # vitest
+.github/workflows/docs.yml
 bin/lucifer.js
 ```
 

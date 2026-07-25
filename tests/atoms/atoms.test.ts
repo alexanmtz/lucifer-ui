@@ -9,6 +9,12 @@ import { Link } from '../../src/atoms/link.js';
 import { Icon, getIconGlyph, ICONS } from '../../src/atoms/icon.js';
 import { Spinner, spinnerFrames } from '../../src/atoms/spinner.js';
 import { Progress } from '../../src/atoms/progress.js';
+import { Checkbox } from '../../src/atoms/checkbox.js';
+import { Radio } from '../../src/atoms/radio.js';
+import { Skeleton } from '../../src/atoms/skeleton.js';
+import { StatusDot } from '../../src/atoms/status-dot.js';
+import { CodeBlock } from '../../src/atoms/code-block.js';
+import { Loader } from '../../src/atoms/loader.js';
 import { luciferTheme } from '../../src/themes/lucifer.js';
 import { stripAnsi } from '../../src/core/ansi.js';
 
@@ -132,5 +138,45 @@ describe('atoms', () => {
       expect(Progress({ value: 75, label: 'HP', theme }).plain).toContain('HP');
       expect(Progress({ value: 1, showPercent: false, theme }).role).toBe('progressbar');
     });
+  });
+});
+
+describe('new atoms v0.2', () => {
+  it('Checkbox', () => {
+    const on = Checkbox({ label: 'Remember', checked: true, theme });
+    expect(on.plain).toContain('Remember');
+    expect(on.role).toBe('checkbox');
+    const off = Checkbox({ label: 'X', checked: false, focused: true, theme });
+    expect(off.plain).toContain('X');
+    expect(Checkbox({ label: 'D', disabled: true, theme }).plain).toContain('D');
+  });
+
+  it('Radio', () => {
+    const r = Radio({ label: 'A', selected: true, theme });
+    expect(r.plain).toContain('A');
+    expect(r.role).toBe('radio');
+  });
+
+  it('Skeleton Loader StatusDot CodeBlock', () => {
+    expect(Skeleton({ lines: 2, width: 20, theme }).lines).toBe(2);
+    expect(Loader({ label: 'Wait', value: 0.5, theme }).plain).toContain('Wait');
+    expect(Loader({ label: 'I', block: false, theme }).plain).toContain('I');
+    expect(StatusDot({ status: 'online', label: 'Up', theme }).plain).toContain('Up');
+    expect(StatusDot({ status: 'error', theme }).plain.length).toBeGreaterThan(0);
+    const code = CodeBlock({ code: 'const x = 1;', title: 'ts', lineNumbers: true, theme });
+    expect(code.plain).toContain('const');
+    expect(CodeBlock({ code: 'a', border: false, theme }).plain).toContain('a');
+  });
+
+  it('Progress variants and indeterminate', () => {
+    expect(Progress({ value: 50, variant: 'success', theme }).plain).toContain('%');
+    expect(Progress({ indeterminate: true, frame: 2, theme }).ariaLabel).toContain('indeterminate');
+    expect(Progress({ value: 0.5, size: 'sm', theme }).plain.length).toBeGreaterThan(0);
+  });
+
+  it('Spinner kinds', () => {
+    expect(Spinner({ kind: 'line', frame: 1, theme }).plain.length).toBeGreaterThan(0);
+    expect(Spinner({ kind: 'arc', frame: 0, label: 'x', theme }).plain).toContain('x');
+    expect(spinnerFrames('line').length).toBeGreaterThan(1);
   });
 });

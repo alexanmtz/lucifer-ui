@@ -5,6 +5,7 @@ import { Modal } from '../../src/templates/modal.js';
 import { TwoColumn } from '../../src/templates/two-column.js';
 import { WelcomePage } from '../../src/pages/welcome.js';
 import { luciferTheme } from '../../src/themes/lucifer.js';
+import { WizardLayout } from '../../src/templates/wizard-layout.js';
 
 const theme = luciferTheme;
 
@@ -69,5 +70,23 @@ describe('templates', () => {
     const r = WelcomePage({ theme });
     expect(r.plain).toMatch(/LUCIFER/i);
     expect(r.role).toBe('main');
+  });
+});
+
+describe('WizardLayout', () => {
+  it('renders steps and body', () => {
+    const r = WizardLayout({
+      title: 'Onboard',
+      steps: [
+        { id: 'a', label: 'A' },
+        { id: 'b', label: 'B' },
+      ],
+      activeId: 'a',
+      body: 'Hello',
+      isFirst: true,
+      theme: luciferTheme,
+    });
+    expect(r.plain).toContain('Hello');
+    expect(r.plain).toContain('Onboard');
   });
 });

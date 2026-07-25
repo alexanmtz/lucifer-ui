@@ -1,3 +1,5 @@
-export * from './styleguide.js';
-export * from './styleguide-data.js';
-export * from './welcome.js';
+export { WelcomePage } from './welcome.js';
+export { runStyleguide, buildStories } from './styleguide.js';
+export type { StyleguideOptions } from './styleguide.js';
+export type { Story, StoryCategory, StoryContext, StoryAction } from './styleguide-types.js';
+export { renderFrame } from './styleguide-frame.js';

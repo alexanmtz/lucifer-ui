@@ -1,0 +1,11 @@
+title: lucifer-ui
+description: Terminal UI design library for Node.js
+url: "https://alexanmtz.github.io"
+baseurl: "/lucifer-ui"
+markdown: kramdown
+highlighter: rouge
+permalink: pretty
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md

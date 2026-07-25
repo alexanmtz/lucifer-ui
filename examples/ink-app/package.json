@@ -1,0 +1,9 @@
+{
+  "name": "lucifer-ui-ink-example",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ink": "^5.1.0",
+    "react": "^18.3.1"
+  }
+}

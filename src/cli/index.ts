@@ -9,7 +9,7 @@ export async function runCli(argv: string[] = process.argv): Promise<void> {
   program
     .name('lucifer')
     .description('Lucifer UI — terminal design system CLI')
-    .version('0.1.0');
+    .version('0.2.0');
 
   program
     .command('styleguide')
